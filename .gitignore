@@ -1,0 +1,42 @@
+# Visual Studio GitIgnore
+
+## Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Re]leases/
+x64/
+x86/
+[Aa]rch/
+build/
+bld/
+[Bb]in/
+[Ob]j/
+libs/
+
+## Tooling
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.dll
+*.exe
+*.pdb
+
+## Packages
+*.nupkg
+# NuGet Packages
+packages/
+# Restore Packages
+project.lock.json
+project.assets.json
+
+## Database
+*.db
+*.sqlite
+
+## OS Files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
