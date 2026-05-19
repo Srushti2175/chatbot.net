@@ -2,7 +2,10 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Collections.Generic;
+using System.Configuration;
+using System.Threading.Tasks;
 using Final_project.Models;
+using Final_project.Services;
 
 namespace Final_project
 {
@@ -10,10 +13,12 @@ namespace Final_project
     {
         private readonly Quiz _quiz;
         private readonly DatabaseHelper _dbHelper;
+        private readonly GeminiService _geminiService;
         private List<QuizQuestion> _questions;
+        private Dictionary<int, string> _userAnswers; // Store user answers for each question
         private int _currentIndex = 0;
-        private int _score = 0;
         private string _selectedAnswer = "";
+        private bool _loadFailed = false;
 
         // UI Controls
         private Label lblQuizTitle;
@@ -28,6 +33,12 @@ namespace Final_project
             _quiz = quiz;
             _dbHelper = new DatabaseHelper();
 
+            // Initialize GeminiService with API key from config
+            string apiKey = ConfigurationManager.AppSettings["GeminiApiKey"];
+            _geminiService = new GeminiService(apiKey);
+
+            _userAnswers = new Dictionary<int, string>();
+
             this.ClientSize = new System.Drawing.Size(800, 550);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.BackColor = System.Drawing.Color.FromArgb(245, 246, 248);
@@ -40,9 +51,7 @@ namespace Final_project
 
             if (_questions.Count == 0)
             {
-                MessageBox.Show("Could not load questions for this quiz.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                this.DialogResult = DialogResult.Cancel;
-                this.Close();
+                _loadFailed = true;
                 return;
             }
 
@@ -166,23 +175,8 @@ namespace Final_project
                 return;
             }
 
-            // Check Answer
-            var currentQuestion = _questions[_currentIndex];
-            string correct = currentQuestion.Answer.Trim();
-
-            // Support both direct matching ("A") and matching full option text
-            bool isCorrect = false;
-            if (_selectedAnswer.Trim().Equals(correct, StringComparison.OrdinalIgnoreCase))
-            {
-                isCorrect = true;
-            }
-            else if (_selectedAnswer.StartsWith(correct + ".", StringComparison.OrdinalIgnoreCase) || 
-                     _selectedAnswer.StartsWith(correct + ")", StringComparison.OrdinalIgnoreCase))
-            {
-                isCorrect = true;
-            }
-
-            if (isCorrect) _score++;
+            // Store the selected answer
+            _userAnswers[_currentIndex] = _selectedAnswer;
 
             _currentIndex++;
 
@@ -192,13 +186,97 @@ namespace Final_project
             }
             else
             {
-                // Finished
-                progressBar.Value = _questions.Count;
-                string finalScore = $"{_score}/{_questions.Count}";
+                // All questions answered, submit to Gemini for grading
+                SubmitQuizForGrading();
+            }
+        }
+
+        private async void SubmitQuizForGrading()
+        {
+            btnNext.Enabled = false;
+            MessageBox.Show("Submitting your quiz for grading...", "Please Wait", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+            try
+            {
+                string gradingPrompt = BuildGradingPrompt();
+                string gradingResponse = await _geminiService.GetResponseAsync(gradingPrompt, new List<(string, string)>());
+
+                // Parse score from Gemini response - it should return something like "Score: 8/10"
+                int score = ParseScore(gradingResponse);
+                string finalScore = $"{score}/{_questions.Count}";
+
+                // Update quiz in database
                 _dbHelper.UpdateQuizScore(_quiz.Id, finalScore);
 
-                MessageBox.Show($"Congratulations! You completed the quiz!\n\nYour Score: {finalScore}", "Quiz Completed", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show($"Congratulations! You completed the quiz!\n\nYour Score: {finalScore}\n\nGemini's Feedback:\n{gradingResponse}", 
+                    "Quiz Completed", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
                 this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error submitting quiz for grading: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                btnNext.Enabled = true;
+            }
+        }
+
+        private string BuildGradingPrompt()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("Please grade the following quiz answers. Return ONLY a JSON object in this format:");
+            sb.AppendLine("{ \"score\": <number>, \"totalQuestions\": <number>, \"feedback\": \"detailed feedback\" }");
+            sb.AppendLine();
+
+            for (int i = 0; i < _questions.Count; i++)
+            {
+                var q = _questions[i];
+                string userAnswer = _userAnswers.ContainsKey(i) ? _userAnswers[i] : "No answer";
+
+                sb.AppendLine($"Question {i + 1}: {q.QuestionText}");
+                sb.AppendLine($"Options: {string.Join(", ", q.Options)}");
+                sb.AppendLine($"Correct Answer: {q.Answer}");
+                sb.AppendLine($"User's Answer: {userAnswer}");
+                sb.AppendLine();
+            }
+
+            sb.AppendLine("Based on the quiz above, grade the student and provide constructive feedback.");
+            return sb.ToString();
+        }
+
+        private int ParseScore(string response)
+        {
+            // Try to extract score from JSON-like fields "score" or score
+            var scoreMatch = System.Text.RegularExpressions.Regex.Match(response, @"""?score""?\s*:\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (scoreMatch.Success && int.TryParse(scoreMatch.Groups[1].Value, out int score))
+            {
+                return Math.Min(score, _questions.Count); // Cap at total questions
+            }
+
+            // Try simple format like "Score: 7" or "Score is 7"
+            var simpleMatch = System.Text.RegularExpressions.Regex.Match(response, @"Score\s*(?::|is)?\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (simpleMatch.Success && int.TryParse(simpleMatch.Groups[1].Value, out int simpleScore))
+            {
+                return Math.Min(simpleScore, _questions.Count);
+            }
+
+            // Try a fraction like 7/10 or 7 / 10
+            var slashMatch = System.Text.RegularExpressions.Regex.Match(response, @"(\d+)\s*/\s*\d+");
+            if (slashMatch.Success && int.TryParse(slashMatch.Groups[1].Value, out int slashScore))
+            {
+                return Math.Min(slashScore, _questions.Count);
+            }
+
+            return 0; // Default if unable to parse
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            if (_loadFailed)
+            {
+                MessageBox.Show("Could not load questions for this quiz. The quiz data might be invalid, empty, or corrupted.", "Quiz Unavailable", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                this.DialogResult = DialogResult.Cancel;
                 this.Close();
             }
         }
@@ -208,8 +286,64 @@ namespace Final_project
             var list = new List<QuizQuestion>();
             try
             {
-                int questionsStart = json.IndexOf("\"questions\"");
+                var response = Newtonsoft.Json.JsonConvert.DeserializeObject<GeminiQuizResponse>(json);
+                if (response?.Questions != null)
+                {
+                    foreach (var gq in response.Questions)
+                    {
+                        string qText = !string.IsNullOrWhiteSpace(gq.Q) ? gq.Q : gq.Question;
+                        string ans = !string.IsNullOrWhiteSpace(gq.Answer) ? gq.Answer : 
+                                     (!string.IsNullOrWhiteSpace(gq.CorrectAnswer) ? gq.CorrectAnswer : gq.CorrectAnswer2);
+                        
+                        var q = new QuizQuestion 
+                        { 
+                            QuestionText = qText, 
+                            Answer = ans 
+                        };
+
+                        var optionsList = gq.GetOptions();
+                        if (optionsList != null)
+                        {
+                            foreach (var opt in optionsList)
+                            {
+                                if (!string.IsNullOrWhiteSpace(opt))
+                                {
+                                    q.Options.Add(opt);
+                                }
+                            }
+                        }
+
+                        if (!string.IsNullOrEmpty(q.QuestionText))
+                        {
+                            list.Add(q);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Fallback to manual regex parsing if Newtonsoft.Json fails
+                return ParseQuestionsFallback(json);
+            }
+
+            if (list.Count == 0)
+            {
+                // If Newtonsoft parsed successfully but returned 0 questions, try fallback
+                return ParseQuestionsFallback(json);
+            }
+
+            return list;
+        }
+
+        private List<QuizQuestion> ParseQuestionsFallback(string json)
+        {
+            var list = new List<QuizQuestion>();
+            try
+            {
+                int questionsStart = json.IndexOf("\"questions\"", StringComparison.OrdinalIgnoreCase);
+                if (questionsStart == -1) questionsStart = json.IndexOf("questions", StringComparison.OrdinalIgnoreCase);
                 if (questionsStart == -1) return list;
+
                 int arrayStart = json.IndexOf("[", questionsStart);
                 if (arrayStart == -1) return list;
                 int arrayEnd = json.LastIndexOf("]");
@@ -223,12 +357,12 @@ namespace Final_project
                 {
                     string blockText = block.Value;
                     
-                    string qText = System.Text.RegularExpressions.Regex.Match(blockText, @"""q""\s*:\s*""(.*?)""").Groups[1].Value;
-                    string ans = System.Text.RegularExpressions.Regex.Match(blockText, @"""answer""\s*:\s*""(.*?)""").Groups[1].Value;
+                    string qText = System.Text.RegularExpressions.Regex.Match(blockText, @"""q(?:uestion)?""\s*:\s*""(.*?)""", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Groups[1].Value;
+                    string ans = System.Text.RegularExpressions.Regex.Match(blockText, @"""(?:correct_?[aA]nswer|ans|answer)""\s*:\s*""(.*?)""", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Groups[1].Value;
                     
                     var q = new QuizQuestion { QuestionText = qText, Answer = ans };
                     
-                    string optionsRaw = System.Text.RegularExpressions.Regex.Match(blockText, @"""options""\s*:\s*\[(.*?)\]", System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
+                    string optionsRaw = System.Text.RegularExpressions.Regex.Match(blockText, @"""options""\s*:\s*\[(.*?)\]", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
                     var optMatches = System.Text.RegularExpressions.Regex.Matches(optionsRaw, @"""(.*?)""");
                     foreach (System.Text.RegularExpressions.Match optMatch in optMatches)
                     {
@@ -251,5 +385,73 @@ namespace Final_project
         public string QuestionText { get; set; }
         public List<string> Options { get; set; } = new List<string>();
         public string Answer { get; set; }
+    }
+
+    public class GeminiQuizResponse
+    {
+        [Newtonsoft.Json.JsonProperty("title")]
+        public string Title { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("questions")]
+        public List<GeminiQuizQuestion> Questions { get; set; }
+    }
+
+    public class GeminiQuizQuestion
+    {
+        [Newtonsoft.Json.JsonProperty("q")]
+        public string Q { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("question")]
+        public string Question { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("options")]
+        public Newtonsoft.Json.Linq.JToken OptionsToken { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("answer")]
+        public string Answer { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("correctAnswer")]
+        public string CorrectAnswer { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("correct_answer")]
+        public string CorrectAnswer2 { get; set; }
+
+        public List<string> GetOptions()
+        {
+            var list = new List<string>();
+            if (OptionsToken == null) return list;
+
+            if (OptionsToken is Newtonsoft.Json.Linq.JArray array)
+            {
+                foreach (var item in array)
+                {
+                    string s = item.ToString();
+                    if (!string.IsNullOrWhiteSpace(s))
+                    {
+                        list.Add(s);
+                    }
+                }
+            }
+            else if (OptionsToken is Newtonsoft.Json.Linq.JObject obj)
+            {
+                foreach (var prop in obj.Properties())
+                {
+                    string key = prop.Name;
+                    string val = prop.Value?.ToString();
+                    if (!string.IsNullOrWhiteSpace(val))
+                    {
+                        if (val.StartsWith(key, StringComparison.OrdinalIgnoreCase))
+                        {
+                            list.Add(val);
+                        }
+                        else
+                        {
+                            list.Add($"{key}. {val}");
+                        }
+                    }
+                }
+            }
+            return list;
+        }
     }
 }

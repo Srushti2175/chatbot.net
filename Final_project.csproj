@@ -54,6 +54,9 @@
     <Reference Include="MySql.Data, Version=9.7.0.0, Culture=neutral, PublicKeyToken=c5687fc88969c44d, processorArchitecture=MSIL">
       <HintPath>packages\MySql.Data.9.7.0\lib\net462\MySql.Data.dll</HintPath>
     </Reference>
+    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+      <HintPath>packages\Newtonsoft.Json.13.0.3\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Buffers, Version=4.0.3.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>packages\System.Buffers.4.5.1\lib\net461\System.Buffers.dll</HintPath>
@@ -98,7 +101,9 @@
     <Compile Include="ChatForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="ChatForm.Designer.cs" />
+    <Compile Include="ChatForm.Designer.cs">
+      <DependentUpon>ChatForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="ChatHistoryForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -126,6 +131,9 @@
     <Compile Include="Models\Quiz.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="QuizCreatorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Services\AuthenticationService.cs" />
     <Compile Include="Services\ContentFilter.cs" />
     <Compile Include="Services\GeminiService.cs" />
@@ -140,9 +148,6 @@
     <Compile Include="ActiveQuizForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <EmbeddedResource Include="ChatForm.resx">
-      <DependentUpon>ChatForm.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="ChatHistoryForm.resx">
       <DependentUpon>ChatHistoryForm.cs</DependentUpon>
     </EmbeddedResource>
@@ -155,7 +160,9 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
+    <None Include="ARCHITECTURE_DIAGRAMS.md" />
     <None Include="fix_references.ps1" />
+    <None Include="IMPLEMENTATION_COMPLETE.md" />
     <None Include="install_packages.ps1" />
     <None Include="packages.config" />
     <None Include="Properties\Settings.settings">
@@ -167,6 +174,10 @@
       <DependentUpon>Settings.settings</DependentUpon>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
+    <None Include="QUICK_REFERENCE.md" />
+    <None Include="QUIZ_FEATURE_IMPLEMENTATION.md" />
+    <None Include="QUIZ_FEATURE_TECHNICAL_DOCS.md" />
+    <None Include="QUIZ_FEATURE_USER_GUIDE.md" />
     <None Include="README.md" />
     <None Include="UpdateProjectFile.bat" />
   </ItemGroup>

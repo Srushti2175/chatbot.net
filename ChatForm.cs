@@ -74,7 +74,7 @@ namespace Final_project
                 }
 
                 // Question is allowed - send to Gemini API
-                string response = await _geminiService.GetResponseAsync(userMessage, _conversationHistory, _currentUser.Preferences);
+                string response = await _geminiService.GetResponseAsync(userMessage, _conversationHistory);
                 OnGeminiResponse(response, currentUserMessage);
             }
             catch (Exception ex)
@@ -143,15 +143,15 @@ namespace Final_project
 
             Panel bubbleContainer = new Panel();
             bubbleContainer.Width = _chatPanel.ClientSize.Width - 30; // Leave space for scrollbar
-            
+
             // Create inner bubble
             Panel bubble = new Panel();
-            bubble.MaximumSize = new System.Drawing.Size(bubbleContainer.Width - 100, 0);
-            
+            bubble.MaximumSize = new System.Drawing.Size(bubbleContainer.Width - 50, 0);
+
             Label lblText = new Label();
             lblText.Text = message;
             lblText.Font = new System.Drawing.Font("Segoe UI", 10F);
-            lblText.MaximumSize = new System.Drawing.Size(bubble.MaximumSize.Width - 40, 0);
+            lblText.MaximumSize = new System.Drawing.Size(bubble.MaximumSize.Width - 20, 0);
             lblText.AutoSize = true;
             lblText.Location = new System.Drawing.Point(20, 35);
 
@@ -493,6 +493,21 @@ namespace Final_project
             buttonQuizzes.Click += ButtonQuizzes_Click;
             sidebar.Controls.Add(buttonQuizzes);
 
+            // Generate Quiz Button
+            Button buttonGenerateQuiz = new Button();
+            buttonGenerateQuiz.Location = new System.Drawing.Point(20, this.ClientSize.Height - 170);
+            buttonGenerateQuiz.Size = new System.Drawing.Size(200, 30);
+            buttonGenerateQuiz.BackColor = System.Drawing.Color.Transparent;
+            buttonGenerateQuiz.ForeColor = System.Drawing.Color.FromArgb(41, 128, 185);
+            buttonGenerateQuiz.FlatStyle = FlatStyle.Flat;
+            buttonGenerateQuiz.FlatAppearance.BorderSize = 0;
+            buttonGenerateQuiz.Text = "➕ Generate Quiz";
+            buttonGenerateQuiz.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            buttonGenerateQuiz.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            buttonGenerateQuiz.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            buttonGenerateQuiz.Click += ButtonGenerateQuiz_Click;
+            sidebar.Controls.Add(buttonGenerateQuiz);
+
             // Full History Button
             buttonHistory.Parent = sidebar;
             buttonHistory.Location = new System.Drawing.Point(20, this.ClientSize.Height - 100);
@@ -638,6 +653,19 @@ namespace Final_project
         {
             var quizForm = new QuizDashboardForm(_currentUser);
             quizForm.ShowDialog();
+        }
+
+        private void ButtonGenerateQuiz_Click(object sender, EventArgs e)
+        {
+            string apiKey = ConfigurationManager.AppSettings["GeminiApiKey"];
+            using (var form = new QuizCreatorForm(_currentUser, apiKey))
+            {
+                var res = form.ShowDialog();
+                if (res == DialogResult.OK)
+                {
+                    // Optionally refresh quiz dashboard or notify user
+                }
+            }
         }
 
         private class SessionItem

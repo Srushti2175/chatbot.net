@@ -16,7 +16,7 @@ namespace Final_project.Services
             _apiKey = apiKey;
         }
 
-        public async Task<string> GetResponseAsync(string userMessage, List<(string role, string message)> conversationHistory, string userPreferences = null)
+        public async Task<string> GetResponseAsync(string userMessage, List<(string role, string message)> conversationHistory)
         {
             try
             {
@@ -25,7 +25,7 @@ namespace Final_project.Services
 
                 using (var client = new HttpClient())
                 {
-                    var json = BuildJsonRequest(userMessage, conversationHistory, userPreferences);
+                    var json = BuildJsonRequest(userMessage, conversationHistory);
                     var content = new StringContent(json, Encoding.UTF8, "application/json");
 
                     var url = $"{API_BASE_URL}?key={_apiKey}";
@@ -52,23 +52,10 @@ namespace Final_project.Services
             }
         }
 
-        private string BuildJsonRequest(string userMessage, List<(string role, string message)> history, string preferences = null)
+        private string BuildJsonRequest(string userMessage, List<(string role, string message)> history)
         {
             var sb = new StringBuilder();
-            sb.Append("{");
-
-            if (!string.IsNullOrWhiteSpace(preferences))
-            {
-                sb.Append("\"systemInstruction\": {\"parts\": [{\"text\": \"You are an AI study assistant. The user's personalized preferences are:\\n");
-                sb.Append(EscapeJson(preferences));
-                sb.Append("\\nPlease follow these preferences when generating responses.\\n\\nCRITICAL INSTRUCTION: If the user explicitly asks you to create or generate a quiz, test, or practice questions, you MUST generate a quiz and output it as a JSON block wrapped EXACTLY like this at the very end of your response:\\n[[QUIZ_JSON: {\\\"title\\\": \\\"Quiz Topic\\\", \\\"questions\\\": [{\\\"q\\\": \\\"Question 1?\\\", \\\"options\\\": [\\\"A\\\", \\\"B\\\", \\\"C\\\", \\\"D\\\"], \\\"answer\\\": \\\"A\\\"}]} ]]\"}]},");
-            }
-            else
-            {
-                sb.Append("\"systemInstruction\": {\"parts\": [{\"text\": \"You are an AI study assistant.\\n\\nCRITICAL INSTRUCTION: If the user explicitly asks you to create or generate a quiz, test, or practice questions, you MUST generate a quiz and output it as a JSON block wrapped EXACTLY like this at the very end of your response:\\n[[QUIZ_JSON: {\\\"title\\\": \\\"Quiz Topic\\\", \\\"questions\\\": [{\\\"q\\\": \\\"Question 1?\\\", \\\"options\\\": [\\\"A\\\", \\\"B\\\", \\\"C\\\", \\\"D\\\"], \\\"answer\\\": \\\"A\\\"}]} ]]\"}]},");
-            }
-
-            sb.Append("\"contents\": [");
+            sb.Append("{\"contents\": [");
 
             // Add conversation history
             bool first = true;
@@ -108,23 +95,50 @@ namespace Final_project.Services
         {
             try
             {
-                // Simple JSON parsing to extract the text response
-                // Looking for: "text": "response content"
-                int textIndex = json.IndexOf("\"text\":");
-                if (textIndex == -1)
+                // Find the "text" property index
+                int textPropIndex = json.IndexOf("\"text\"");
+                if (textPropIndex == -1)
                     return null;
 
-                int startIndex = json.IndexOf("\"", textIndex + 8);
-                if (startIndex == -1)
+                // Find the colon after "text"
+                int colonIndex = json.IndexOf(":", textPropIndex);
+                if (colonIndex == -1)
                     return null;
 
-                int endIndex = json.IndexOf("\"", startIndex + 1);
-                if (endIndex == -1)
+                // Find the opening quote of the string value
+                int startQuoteIndex = json.IndexOf("\"", colonIndex);
+                if (startQuoteIndex == -1)
                     return null;
 
-                string result = json.Substring(startIndex + 1, endIndex - startIndex - 1);
+                int valueStart = startQuoteIndex + 1;
+                int valueEnd = -1;
+                bool isEscaped = false;
 
-                // Unescape JSON strings
+                // Scan character-by-character to find the true closing quote (ignoring escaped quotes)
+                for (int i = valueStart; i < json.Length; i++)
+                {
+                    char c = json[i];
+                    if (isEscaped)
+                    {
+                        isEscaped = false;
+                    }
+                    else if (c == '\\')
+                    {
+                        isEscaped = true;
+                    }
+                    else if (c == '"')
+                    {
+                        valueEnd = i;
+                        break;
+                    }
+                }
+
+                if (valueEnd == -1)
+                    return null;
+
+                string result = json.Substring(valueStart, valueEnd - valueStart);
+
+                // Unescape JSON strings correctly
                 result = result
                     .Replace("\\n", "\n")
                     .Replace("\\r", "\r")
