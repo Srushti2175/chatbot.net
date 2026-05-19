@@ -1,0 +1,116 @@
+# Build Results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio cache/options
+.vs/
+.vscode/
+
+# Visual Studio Code extensions
+*.code-workspace
+
+# ReSharper is a .NET coding add-in
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+
+# JetBrains Rider
+.idea/
+*.sln.iml
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Local History for Visual Studio
+.localhistory/
+
+# Visual Studio History (VSHistory) files
+.vshistory/
+
+# Compiled Python files
+*.pyc
+__pycache__/
+
+# NuGet Packages
+*.nupkg
+*.snupkg
+*.nuget.props
+*.nuget.targets
+
+# Local packages
+packages/
+
+# NuGet Symbol Packages
+*.snupkg
+
+# Entity Framework Plus cache
+EntityFramework.Extended.csproj.FilesWrittenAbsolute.txt
+
+# SQL Server files
+*.mdf
+*.ldf
+*.ndf
+
+# Benchmark Results
+BenchmarkDotNet.Artifacts/
+
+# Coverage files
+*.coverage
+*.coveragexml
+
+# Test results
+TestResults/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+appsettings.Development.json
+appsettings.local.json
+
+# Node modules (if using npm/yarn)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE files
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# Project specific
+*.tmp
+temp/
+wwwroot/lib/
+.vs/
+
+# Build artifacts
+artifacts/
+
+# Generated files
+generated/
+*.Generated.cs

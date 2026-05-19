@@ -1,0 +1,365 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "Chat";
+    var sessionId = ViewBag.SessionId as string;
+    var conversations = ViewBag.Conversations as List<Final_project.Models.Conversation>;
+    var allSessions = ViewBag.AllSessions as List<Final_project.Models.Session>;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat - Gemini Assistant</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #4b86f0; /* Matches Auth blue background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        .app-container {
+            background: #ffffff;
+            width: 100%;
+            height: 100vh;
+            border-radius: 0;
+            box-shadow: none;
+            display: flex;
+            overflow: hidden;
+        }
+        
+        /* Sidebar Styling */
+        .sidebar {
+            width: 280px;
+            background-color: #f8f9fa;
+            border-right: 1px solid #eaeaea;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid #eaeaea;
+            background-color: #fff;
+            text-align: center;
+        }
+        .sidebar-header h2 {
+            margin: 0;
+            font-weight: 600;
+            color: #111;
+            font-size: 22px;
+        }
+        
+        /* Static Navigation Options */
+        .sidebar-nav {
+            padding: 20px 15px;
+            border-bottom: 1px solid #eaeaea;
+        }
+        .sidebar-nav a {
+            display: block;
+            padding: 12px 15px;
+            color: #333;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 500;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            transition: background 0.2s;
+        }
+        .sidebar-nav a:hover {
+            background-color: #e2e8f0;
+        }
+        .sidebar-nav .nav-new {
+            background-color: #0b6edc;
+            color: white;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .sidebar-nav .nav-new:hover {
+            background-color: #0959b3;
+        }
+        .sidebar-nav .nav-logout {
+            color: #d32f2f;
+        }
+        
+        /* Chat History List */
+        .history-heading {
+            padding: 15px 20px 5px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 15px;
+        }
+        .history-item {
+            display: block;
+            padding: 12px;
+            margin-bottom: 5px;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #444;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .history-item:hover {
+            background-color: #e2e8f0;
+        }
+        .history-item.active {
+            background-color: #e8f0fe;
+            color: #0b6edc;
+            font-weight: 600;
+        }
+        .history-item .date {
+            font-size: 11px;
+            color: #888;
+            display: block;
+            margin-top: 4px;
+            font-weight: normal;
+        }
+
+        /* Main Chat Area */
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #fff;
+        }
+        .chat-header {
+            padding: 20px 30px;
+            border-bottom: 1px solid #eaeaea;
+            background-color: #fff;
+        }
+        .chat-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #111;
+        }
+        
+        /* Messages Area */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            background-color: #fafafa;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-bubble {
+            padding: 14px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            max-width: 80%;
+            line-height: 1.5;
+            font-size: 15px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .chat-bubble-user {
+            background-color: #0b6edc;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 0;
+        }
+        .chat-bubble-ai {
+            background-color: #fff;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            margin-right: auto;
+            border-bottom-left-radius: 0;
+        }
+        
+        /* Input Area */
+        .chat-input-area {
+            padding: 20px 30px;
+            background: #fff;
+            border-top: 1px solid #eaeaea;
+        }
+        .input-group {
+            display: flex;
+            align-items: center;
+        }
+        .chat-input-area input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 15px;
+            outline: none;
+            color: #333;
+        }
+        .chat-input-area input[type="text"]::placeholder {
+            color: #999;
+        }
+        .chat-input-area input[type="text"]:focus {
+            border-color: #0b6edc;
+        }
+        .chat-input-area button {
+            background-color: #0b6edc;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: 500;
+            margin-left: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .chat-input-area button:hover {
+            background-color: #0959b3;
+        }
+        .chat-input-area button:disabled {
+            background-color: #8bb3e8;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- Left Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>Study AI</h2>
+            </div>
+            
+            <!-- Main Navigation Options -->
+            <div class="sidebar-nav">
+                <a href="@Url.Action("Index", "Chat", new { sessionId = "" })" class="nav-new">+ New Chat</a>
+                <a href="@Url.Action("History", "Chat")">Chat History</a>
+                <a href="@Url.Action("Index", "Quiz")">Quizzes</a>
+                <a href="@Url.Action("Logout", "Account")" class="nav-logout">Logout</a>
+            </div>
+            
+            <!-- Dynamic Chat History -->
+            <div class="history-heading">Recent Chats</div>
+            <div class="history-list">
+                @if (allSessions != null && allSessions.Any())
+                {
+                    foreach (var s in allSessions)
+                    {
+                        var isActive = s.SessionId == sessionId ? "active" : "";
+                        <a href="@Url.Action("Index", "Chat", new { sessionId = s.SessionId })" class="history-item @isActive">
+                            Chat @s.SessionId.Substring(0, 5)
+                            <span class="date">@s.LastMessageAt.ToString("MMM dd, yyyy HH:mm")</span>
+                        </a>
+                    }
+                }
+                else
+                {
+                    <div style="font-size: 13px; color: #999; padding: 10px;">No previous chats found.</div>
+                }
+            </div>
+        </div>
+
+        <!-- Main Chat Interface -->
+        <div class="main-chat">
+            <div class="chat-header">
+                <h3>Chat Session</h3>
+            </div>
+
+            <!-- Messages Area -->
+            <div class="chat-messages" id="chatbox">
+                @if (conversations != null && conversations.Any())
+                {
+                    foreach (var conv in conversations)
+                    {
+                        if (conv.Role == "user")
+                        {
+                            <div class="chat-bubble chat-bubble-user">
+                                @conv.Message
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="chat-bubble chat-bubble-ai">
+                                @Html.Raw(conv.Message.Replace("\n", "<br/>"))
+                            </div>
+                        }
+                    }
+                }
+                else
+                {
+                    <div style="text-align: center; margin-top: 40px; color: #888;">
+                        <h4 style="font-weight: 500; color: #555;">Welcome!</h4>
+                        <p>Type a question below to start studying.</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Input Area -->
+            <div class="chat-input-area">
+                <form id="chatForm">
+                    <input type="hidden" id="sessionId" value="@sessionId" />
+                    <div class="input-group">
+                        <input type="text" id="messageInput" placeholder="Ask a question..." required autocomplete="off" />
+                        <button type="submit" id="sendBtn">Send</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            var chatbox = $('#chatbox');
+            chatbox.scrollTop(chatbox[0].scrollHeight);
+
+            $('#chatForm').submit(function(e) {
+                e.preventDefault();
+                var msg = $('#messageInput').val();
+                if (!msg) return;
+
+                var sessionId = $('#sessionId').val();
+
+                // Remove welcome message
+                chatbox.find('div[style*="text-align: center"]').remove();
+
+                // Append user message
+                chatbox.append('<div class="chat-bubble chat-bubble-user">' + escapeHtml(msg) + '</div>');
+                $('#messageInput').val('');
+                chatbox.scrollTop(chatbox[0].scrollHeight);
+
+                $('#sendBtn').prop('disabled', true);
+                $('#sendBtn').text('...');
+
+                // Send request
+                $.post('@Url.Action("SendMessage", "Chat")', { sessionId: sessionId, message: msg }, function(data) {
+                    var formattedText = data.response.replace(/\n/g, "<br/>");
+                    chatbox.append('<div class="chat-bubble chat-bubble-ai">' + formattedText + '</div>');
+                    chatbox.scrollTop(chatbox[0].scrollHeight);
+                }).fail(function() {
+                    chatbox.append('<div class="chat-bubble chat-bubble-ai" style="color: #d32f2f;">Error communicating with server.</div>');
+                    chatbox.scrollTop(chatbox[0].scrollHeight);
+                }).always(function() {
+                    $('#sendBtn').prop('disabled', false);
+                    $('#sendBtn').text('Send');
+                });
+            });
+
+            function escapeHtml(text) {
+                return text
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+        });
+    </script>
+</body>
+</html>

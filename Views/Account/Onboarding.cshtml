@@ -1,0 +1,159 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "Onboarding";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Complete Profile</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #4b86f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 8px;
+            padding: 40px 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            color: #111;
+            font-size: 24px;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+        p.subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+            color: #555;
+            font-weight: 500;
+        }
+        input[type="text"], select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #333;
+            outline: none;
+        }
+        input::placeholder {
+            color: #999;
+        }
+        input:focus, select:focus {
+            border-color: #0b6edc;
+        }
+        .btn-primary {
+            width: 100%;
+            background-color: #0b6edc;
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #0959b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Welcome to AI Tutor!</h2>
+        <p class="subtitle">Tell us about your studies to personalize your learning.</p>
+        
+        <form method="post" asp-action="Onboarding">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Field of Study</label>
+                    <input type="text" name="field" placeholder="e.g. Computer Science" required />
+                </div>
+                <div class="form-group">
+                    <label>Year</label>
+                    <select name="year" required>
+                        <option value="" disabled selected>Select Year</option>
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Favorite Subject</label>
+                    <input type="text" name="favSubject" placeholder="e.g. Mathematics" />
+                </div>
+                <div class="form-group">
+                    <label>Weak Subject</label>
+                    <input type="text" name="weakSubject" placeholder="e.g. History" />
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Learning Style</label>
+                    <select name="learnStyle" required>
+                        <option value="" disabled selected>Select Style</option>
+                        <option value="Visual">Visual (Images/Diagrams)</option>
+                        <option value="Auditory">Auditory (Listening)</option>
+                        <option value="Reading/Writing">Reading & Writing</option>
+                        <option value="Kinesthetic">Kinesthetic (Doing)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Preferred Answers</label>
+                    <select name="answerStyle" required>
+                        <option value="" disabled selected>Select Format</option>
+                        <option value="Detailed">Detailed & In-depth</option>
+                        <option value="Bullet Points">Short Bullet Points</option>
+                        <option value="Examples">Lots of Examples</option>
+                        <option value="Step-by-Step">Step-by-Step Guide</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary">Save & Continue to Chat</button>
+        </form>
+    </div>
+</body>
+</html>
